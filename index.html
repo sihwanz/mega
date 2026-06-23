@@ -102,7 +102,7 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 .h-icon-btn .ic svg,.h-icon-btn svg{width:21px;height:21px}
 
 /* ── 메인 뷰 ── */
-.view{display:none;padding-bottom:calc(var(--minicart-h) + var(--safe-bottom) + 8px);width:100%;max-width:100%;overflow-x:hidden}
+.view{display:none;padding-bottom:calc(var(--minicart-h) + var(--safe-bottom) + 8px);width:100%;max-width:100%}
 .view.active{display:block}
 .view.no-minicart{padding-bottom:calc(var(--safe-bottom) + 8px)}
 
@@ -114,7 +114,6 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
   background:var(--bg);
   padding:8px 10px 0;
   width:100%;max-width:100%;
-  overflow-x:hidden;     /* 칩 가로스크롤이 페이지로 새는 것 차단 */
 }
 
 /* 검색창 */
@@ -193,6 +192,25 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 .chip.active .p-badge{background:var(--yellow);color:var(--dark);border-color:var(--dark)}
 .chip.has-orders .p-badge{display:flex}
 
+/* 사람 칩: 아바타 + 라벨 */
+.cat-chip{gap:6px}
+.cat-count{
+  font-size:10.5px;font-weight:800;
+  background:rgba(43,43,43,0.16);color:var(--dark);
+  padding:1px 6px;border-radius:8px;line-height:1.5;
+}
+.person-chip{padding-left:5px;gap:7px}
+.person-chip.has-orders{padding-right:26px}
+.p-avatar{
+  border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;flex-shrink:0;
+  letter-spacing:-0.02em;line-height:1;
+  box-shadow:0 1px 2px rgba(0,0,0,0.15);
+}
+.person-chip.active .p-avatar{box-shadow:0 0 0 1.5px rgba(255,255,255,0.5)}
+.chip-label{line-height:1}
+
 /* ── 메뉴 리스트 (컴팩트 한 줄) ── */
 .menu-list{padding:8px 10px 4px;max-width:100%}
 .menu-row{
@@ -203,6 +221,12 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
   margin-bottom:6px;
   box-shadow:var(--shadow);
   max-width:100%;
+  transition:background 0.2s,border-color 0.2s;
+  border:1.5px solid transparent;
+}
+.menu-row.in-cart{
+  background:var(--yellow-wash);
+  border-color:var(--yellow-line);
 }
 .mr-thumb{
   width:50px;height:50px;border-radius:11px;
@@ -219,14 +243,16 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 }
 .thumb-fb svg{width:24px;height:24px}
 .mr-thumb-qty{
-  position:absolute;top:-5px;right:-5px;
-  min-width:19px;height:19px;border-radius:10px;
+  position:absolute;top:2px;right:2px;
+  min-width:18px;height:18px;border-radius:9px;
   background:var(--dark);color:var(--yellow);
   font-size:10px;font-weight:800;padding:0 5px;
   display:none;align-items:center;justify-content:center;
-  border:2px solid var(--card);z-index:2;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,0.9),0 1px 3px rgba(0,0,0,0.35);z-index:2;
 }
 .mr-thumb-qty.show{display:flex}
+.mr-thumb-qty.pop{animation:badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes badgePop{0%{transform:scale(0.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .mr-body{
   flex:1;min-width:0;
   display:flex;flex-direction:column;justify-content:center;gap:1px;
@@ -307,6 +333,10 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 }
 .mini-cart.show{display:flex}
 @keyframes slideUpMini{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mini-cart.bump{animation:cartBump 0.32s ease-out}
+@keyframes cartBump{0%{transform:translateY(0)}30%{transform:translateY(-5px)}100%{transform:translateY(0)}}
+.mc-icon.spin{animation:cartSpin 0.4s ease-out}
+@keyframes cartSpin{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-6deg)}100%{transform:scale(1) rotate(0)}}
 .mini-cart-tap{
   flex:1;height:var(--minicart-h);
   padding:0 14px;
@@ -331,8 +361,10 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 .mc-detail{
   font-size:11.5px;color:var(--muted);font-weight:600;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  margin-top:1px;
+  margin-top:2px;
 }
+.mc-person{display:inline-flex;align-items:center;gap:3px;margin-right:9px}
+.mc-person i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 .mc-order-btn{
   height:44px;padding:0 18px;margin:10px 12px 10px 0;
   border-radius:12px;
@@ -812,6 +844,28 @@ const ICON=(()=>{
 function icon(name,cls){
   const svg=ICON[name]||'';
   return `<span class="ic${cls?' '+cls:''}">${svg}</span>`;
+}
+
+// ── 사람 아바타: 이름 기반 일관된 색 + 이니셜 ──
+const AVATAR_COLORS=[
+  '#e8543e','#f0962a','#e3b400','#7ab648','#3aa088',
+  '#3a86c8','#5566cc','#8e5cc4','#c84d8f','#6b7280'
+];
+function personColor(name){
+  let h=0;
+  for(let i=0;i<name.length;i++){h=(h*31+name.charCodeAt(i))>>>0}
+  return AVATAR_COLORS[h%AVATAR_COLORS.length];
+}
+function personInitial(name){
+  const n=(name||'').trim();
+  if(!n)return '?';
+  // 한글이면 첫 글자, 영문이면 첫 글자 대문자
+  return n[0].toUpperCase();
+}
+function avatarHtml(name,size){
+  const c=personColor(name);
+  const s=size||22;
+  return `<span class="p-avatar" style="background:${c};width:${s}px;height:${s}px;font-size:${Math.round(s*0.46)}px">${escapeHtml(personInitial(name))}</span>`;
 }
 
 const DEFAULT_PRICES={'커피':3000,'티(Tea)':2500,'에이드 & 주스':2800,'스무디 & 프라페':3500,'디카페인':3000,'음료':3000,'푸드':3500};
@@ -1421,8 +1475,8 @@ function renderPeopleRow(){
   people.forEach(name=>{
     const active=currentPerson===name?'active':'';
     const qty=personTotal(name);
-    html+=`<button class="chip ${active} ${qty>0?'has-orders':''}" data-person="${escapeHtml(name)}">
-      <span class="p-badge">${qty}</span>${escapeHtml(name)}
+    html+=`<button class="chip person-chip ${active} ${qty>0?'has-orders':''}" data-person="${escapeHtml(name)}">
+      ${avatarHtml(name,22)}<span class="chip-label">${escapeHtml(name)}</span><span class="p-badge">${qty}</span>
     </button>`;
   });
   row.innerHTML=html;
@@ -1438,11 +1492,19 @@ function selectPerson(name){
   renderPeopleRow();
   renderMenu();
   updatePersonBanner();
-  // 선택된 칩이 보이도록
+  // 선택된 칩이 보이도록 — 가로 스크롤만 조정 (세로 페이지 스크롤 금지)
   if(currentPerson){
     const c=document.querySelector(`.chip[data-person="${CSS.escape(currentPerson)}"]`);
-    if(c)c.scrollIntoView({inline:'center',behavior:'smooth',block:'nearest'});
+    if(c)scrollChipIntoView(c);
   }
+}
+
+// 칩을 가로 스크롤 컨테이너 안에서만 중앙에 오도록 (페이지 세로 스크롤 영향 없음)
+function scrollChipIntoView(chip){
+  const row=chip.parentElement;
+  if(!row)return;
+  const target=chip.offsetLeft-(row.clientWidth/2)+(chip.offsetWidth/2);
+  row.scrollTo({left:Math.max(0,target),behavior:'smooth'});
 }
 
 function updatePersonBanner(){
@@ -1452,12 +1514,19 @@ function updatePersonBanner(){
 // ══════════════════════════════════════════
 //  카테고리 칩
 // ══════════════════════════════════════════
+function countCatItems(cat){
+  const c=MENU_DATA[cat];if(!c)return 0;
+  const seen=new Set();
+  Object.keys(c).forEach(sub=>{(c[sub]||[]).forEach(it=>{seen.add(it.name+'||'+(it.type||''))})});
+  return seen.size;
+}
 function renderCatRow(){
   const row=document.getElementById('cat-row');
   let html='';
   Object.keys(MENU_DATA).forEach(cat=>{
     const active=currentCat===cat?'active':'';
-    html+=`<button class="chip ${active}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+    const cnt=active?`<span class="cat-count">${countCatItems(cat)}</span>`:'';
+    html+=`<button class="chip cat-chip ${active}" data-cat="${escapeHtml(cat)}"><span>${escapeHtml(cat)}</span>${cnt}</button>`;
   });
   row.innerHTML=html;
   row.querySelectorAll('.chip').forEach(chip=>{
@@ -1472,7 +1541,7 @@ function selectCat(cat){
   renderCatRow();
   renderMenu();
   const c=document.querySelector(`.chip[data-cat="${CSS.escape(cat)}"]`);
-  if(c)c.scrollIntoView({inline:'center',behavior:'smooth',block:'nearest'});
+  if(c)scrollChipIntoView(c);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -1610,7 +1679,7 @@ function makeMenuRow(item){
     : '';
 
   return `
-    <div class="menu-row">
+    <div class="menu-row${qTotal>0?' in-cart':''}" data-menu-key="${escapeHtml(name)}">
       <div class="mr-thumb">
         ${thumbInner}
         <span class="mr-thumb-qty ${qTotal>0?'show':''}">${qTotal}</span>
@@ -1641,7 +1710,26 @@ function addToCart(name,type){
   renderPeopleRow();
   renderMenu();
   updateMiniCart();
+  // 담기 피드백 애니메이션
+  triggerAddFeedback(name);
   showToast(`담음 · ${currentPerson} · ${name}${type?` (${type})`:''}`,1300);
+}
+
+// 담기 시 시각 피드백: 해당 메뉴 배지 pop + 미니카트 bump
+function triggerAddFeedback(name){
+  requestAnimationFrame(()=>{
+    const row=document.querySelector(`.menu-row[data-menu-key="${CSS.escape(name)}"]`);
+    if(row){
+      const badge=row.querySelector('.mr-thumb-qty');
+      if(badge){badge.classList.remove('pop');void badge.offsetWidth;badge.classList.add('pop')}
+    }
+    const mini=document.getElementById('mini-cart');
+    const mcIcon=mini?.querySelector('.mc-icon');
+    if(mini&&mini.classList.contains('show')){
+      mini.classList.remove('bump');void mini.offsetWidth;mini.classList.add('bump');
+      if(mcIcon){mcIcon.classList.remove('spin');void mcIcon.offsetWidth;mcIcon.classList.add('spin')}
+    }
+  });
 }
 
 function incrItem(idx,person){
@@ -1687,11 +1775,13 @@ function updateMiniCart(){
   // 메뉴 뷰 + 카트에 항목 있을 때만 표시
   if(currentView==='menu'&&total>0){
     mini.classList.add('show');
-    document.getElementById('mc-count').textContent=`${total}잔`;
-    // 사람별 요약
     const persons=people.filter(p=>personTotal(p)>0);
-    const detail=persons.map(p=>`${p} ${personTotal(p)}`).join(' · ');
-    document.getElementById('mc-detail').textContent=detail||'메뉴를 담아보세요';
+    document.getElementById('mc-count').textContent=`${total}잔 · ${persons.length}명`;
+    // 사람별 색 점 + 수량
+    const detailEl=document.getElementById('mc-detail');
+    detailEl.innerHTML=persons.map(p=>
+      `<span class="mc-person"><i style="background:${personColor(p)}"></i>${escapeHtml(p)} ${personTotal(p)}</span>`
+    ).join('');
   }else{
     mini.classList.remove('show');
   }
@@ -1741,7 +1831,7 @@ function renderCartSheet(){
     const pt=items.reduce((s,i)=>s+i.count,0);
     html+=`<div class="cart-group">
       <div class="cart-group-head">
-        <div class="cart-group-name">${icon('person')}<span>${escapeHtml(person)}</span></div>
+        <div class="cart-group-name">${avatarHtml(person,22)}<span>${escapeHtml(person)}</span></div>
         <div class="cart-group-count">${pt}잔</div>
       </div>`;
     items.forEach(item=>{
@@ -1952,7 +2042,7 @@ function renderPeopleEditList(){
   let html='';
   people.forEach((name,idx)=>{
     html+=`<div class="people-edit-item">
-      <span class="pe-handle" data-icon-static="person">${ICON.person}</span>
+      ${avatarHtml(name,26)}
       <input type="text" value="${escapeHtml(name)}" data-idx="${idx}">
       <button class="people-edit-rm" data-idx="${idx}" aria-label="삭제">${ICON.close}</button>
     </div>`;
