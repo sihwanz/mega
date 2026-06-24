@@ -162,6 +162,53 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 .chip-row::after{content:'';flex:0 0 4px}
 #people-row{margin-bottom:1px}
 
+/* ── 사람 영역 wrap (가로 ↔ 그리드 토글 + 다음 버튼) ── */
+.people-wrap{position:relative;margin-bottom:1px}
+.people-wrap #people-row{padding-right:74px}
+.people-wrap.expanded #people-row{
+  flex-wrap:wrap;gap:6px;
+  overflow-x:visible;overflow-y:auto;
+  max-height:168px;
+  padding:6px 74px 6px 2px;
+  align-content:flex-start;
+}
+.people-wrap.expanded #people-row::after{display:none}
+.p-ctrl{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:32px;height:32px;border-radius:9px;
+  background:var(--card);border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-soft);
+  transition:transform 0.12s,background 0.12s,border-color 0.12s,color 0.12s;
+  z-index:5;flex-shrink:0;
+}
+.p-ctrl:active{transform:translateY(-50%) scale(0.9)}
+.p-ctrl svg{width:16px;height:16px}
+#people-toggle{right:4px}
+#people-next{right:40px;display:none;background:var(--dark);border-color:var(--dark);color:var(--yellow)}
+#people-next.show{display:flex}
+.people-wrap.expanded #people-toggle{background:var(--dark);border-color:var(--dark);color:var(--yellow)}
+.people-wrap.expanded #people-toggle svg{transform:rotate(180deg)}
+.people-wrap.expanded{
+  background:var(--card2);
+  border-radius:12px;
+  padding:2px;
+  margin:0 -2px 2px;
+}
+
+/* ── ★자주 카테고리 칩 ── */
+.cat-chip.fav-cat{
+  background:linear-gradient(135deg,var(--yellow-wash),#fff);
+  border-color:var(--yellow-line);
+  color:var(--dark);
+}
+.cat-chip.fav-cat .fav-cat-star{display:inline-flex;align-items:center;color:var(--yellow-dark)}
+.cat-chip.fav-cat .fav-cat-star svg{width:14px;height:14px;fill:var(--yellow);stroke:var(--yellow-dark)}
+#cat-row .chip.fav-cat.active{
+  background:var(--yellow);border-color:var(--yellow);color:var(--dark);
+}
+#cat-row .chip.fav-cat.active .fav-cat-star svg{fill:var(--dark);stroke:var(--dark)}
+
 .chip{
   flex-shrink:0;height:36px;padding:0 14px;
   border-radius:11px;
@@ -254,9 +301,23 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
 .mr-thumb-qty.pop{animation:badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1)}
 @keyframes badgePop{0%{transform:scale(0.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .mr-body{
-  flex:1;min-width:0;
+  flex:1;min-width:0;position:relative;
   display:flex;flex-direction:column;justify-content:center;gap:1px;
+  padding-right:30px;
 }
+.mr-fav{
+  position:absolute;top:50%;right:0;transform:translateY(-50%);
+  width:28px;height:28px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;border:none;color:var(--muted-soft);
+  transition:transform 0.1s,color 0.15s;
+}
+.mr-fav:active{transform:translateY(-50%) scale(0.85)}
+.mr-fav svg{width:20px;height:20px;fill:transparent;stroke:currentColor;stroke-width:1.7}
+.mr-fav.active{color:var(--yellow-dark)}
+.mr-fav.active svg{fill:var(--yellow);stroke:var(--yellow-dark)}
+.mr-fav.pop{animation:favPop 0.32s cubic-bezier(0.34,1.56,0.64,1)}
+@keyframes favPop{0%{transform:translateY(-50%) scale(1)}40%{transform:translateY(-50%) scale(1.35)}100%{transform:translateY(-50%) scale(1)}}
 .mr-name{
   font-size:13.5px;font-weight:700;color:var(--text);
   line-height:1.32;letter-spacing:-0.01em;
@@ -713,7 +774,11 @@ input{font-family:inherit;font-size:16px;-webkit-appearance:none;appearance:none
       <input type="text" class="search-input" id="search-input" placeholder="메뉴 검색" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="search-clear" id="search-clear" aria-label="검색어 지우기" data-icon="close"></button>
     </div>
-    <div class="chip-row" id="people-row"></div>
+    <div class="people-wrap" id="people-wrap">
+      <div class="chip-row" id="people-row"></div>
+      <button class="p-ctrl" id="people-next" aria-label="다음 사람" data-icon="arrowRight"></button>
+      <button class="p-ctrl" id="people-toggle" aria-label="사람 전체 보기" data-icon="chevronDown"></button>
+    </div>
     <div class="chip-row" id="cat-row"></div>
   </div>
   <div id="person-required" style="display:none">
@@ -839,6 +904,8 @@ const ICON=(()=>{
     inbox:s('<path d="M4 13l2.5-7.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L20 13v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4Z"/><path d="M4 13h4l1 2.5h6L16 13h4"/>',{sw:1.6}),
     star:s('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/>',{sw:1.5}),
     celebrate:s('<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',{sw:1.8}),
+    chevronDown:s('<path d="M6 9l6 6 6-6"/>',{sw:2.2}),
+    arrowRight:s('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',{sw:2.2}),
   };
 })();
 function icon(name,cls){
@@ -1356,6 +1423,8 @@ let currentPerson=null;
 let currentCat=Object.keys(MENU_DATA)[0];
 let currentView='menu';
 let searchQuery='';
+let peopleExpanded=false;
+const FAV_CAT='★자주';
 
 // ══════════════════════════════════════════
 //  저장
@@ -1433,6 +1502,132 @@ function personTotal(person){
 function cartTotalQty(){return cart.reduce((s,i)=>s+(i.qty||0),0)}
 
 // ══════════════════════════════════════════
+//  자주 메뉴 / 즐겨찾기 헬퍼
+// ══════════════════════════════════════════
+// 메뉴 항목이 속한 카테고리 찾기
+function findCatOfItem(name,type){
+  type=type||'';
+  for(const cat of Object.keys(MENU_DATA)){
+    const sub=MENU_DATA[cat];
+    for(const subName of Object.keys(sub)){
+      for(const it of (sub[subName]||[])){
+        if(it.name===name && (it.type||'')===type)return cat;
+      }
+    }
+  }
+  return null;
+}
+// 메뉴 항목 전체 정보(_cat 포함) 찾기
+function findMenuItem(name,type){
+  type=type||'';
+  for(const cat of Object.keys(MENU_DATA)){
+    const sub=MENU_DATA[cat];
+    for(const subName of Object.keys(sub)){
+      for(const it of (sub[subName]||[])){
+        if(it.name===name && (it.type||'')===type)return {...it,_cat:cat};
+      }
+    }
+  }
+  return null;
+}
+// 자주 메뉴 산출: 즐겨찾기(우선) + 최근 주문 빈도
+function getFrequentItems(person){
+  const map=new Map(); // key: name||type, val: {item, score}
+  const MAX=24;
+
+  // 1. 즐겨찾기 (점수 1000+ 이라 항상 최상위)
+  let favKeys=[];
+  if(person){
+    const pf=peopleFavorites[person]||[];
+    favKeys=pf.length>0 ? pf : [...favorites]; // 사람별 없으면 공용 폴백
+  }else{
+    favKeys=[...favorites];
+  }
+  favKeys.forEach((k,i)=>{
+    const parts=String(k).split('||');
+    if(parts.length<2)return;
+    const name=parts[1], type=parts[2]||'';
+    const item=findMenuItem(name,type);
+    if(!item)return;
+    const mk=`${name}||${type}`;
+    if(!map.has(mk))map.set(mk,{item,score:1000-i});
+  });
+
+  // 2. 최근 주문 (사람별: peopleOrder, 공용: orderHistory 빈도)
+  if(person && peopleOrder[person]){
+    peopleOrder[person].forEach((entry,i)=>{
+      const name=entry.name, type=entry.type||'';
+      const item=findMenuItem(name,type);
+      if(!item)return;
+      const mk=`${name}||${type}`;
+      const cur=map.get(mk);
+      const sc=Math.max(1,30-i);
+      if(cur)cur.score+=sc;
+      else map.set(mk,{item,score:sc});
+    });
+  }else if(!person){
+    const cnt={};
+    orderHistory.forEach(o=>{
+      (o.items||[]).forEach(it=>{
+        const mk=`${it.name}||${it.type||''}`;
+        cnt[mk]=(cnt[mk]||0)+(it.qty||0);
+      });
+    });
+    Object.keys(cnt).forEach(mk=>{
+      const [name,type]=mk.split('||');
+      const item=findMenuItem(name,type||'');
+      if(!item)return;
+      const cur=map.get(mk);
+      if(cur)cur.score+=cnt[mk];
+      else map.set(mk,{item,score:cnt[mk]});
+    });
+  }
+  return [...map.values()]
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,MAX)
+    .map(v=>v.item);
+}
+// 해당 메뉴가 (선택된 사람 기준) 즐겨찾기인지
+function isItemFav(name,type,person){
+  type=type||'';
+  const cat=findCatOfItem(name,type);
+  if(!cat)return false;
+  const key=`${cat}||${name}||${type}`;
+  if(person){
+    const arr=peopleFavorites[person]||[];
+    return arr.includes(key);
+  }
+  return favorites.has(key);
+}
+// 즐겨찾기 토글
+function toggleFavorite(name,type){
+  type=type||'';
+  const cat=findCatOfItem(name,type);
+  if(!cat){showToast('카테고리를 찾을 수 없습니다');return}
+  const key=`${cat}||${name}||${type}`;
+  const label=name+(type?` (${type})`:'');
+  if(currentPerson){
+    if(!peopleFavorites[currentPerson])peopleFavorites[currentPerson]=[];
+    const arr=peopleFavorites[currentPerson];
+    const idx=arr.indexOf(key);
+    if(idx>=0){arr.splice(idx,1);showToast(`즐겨찾기 해제 · ${label}`,1200)}
+    else{arr.unshift(key);showToast(`★ ${currentPerson}님 즐겨찾기 · ${label}`,1200)}
+    if(arr.length===0)delete peopleFavorites[currentPerson];
+    safeSet('megaPF',JSON.stringify(peopleFavorites));
+  }else{
+    if(favorites.has(key)){favorites.delete(key);showToast(`공용 즐겨찾기 해제 · ${label}`,1200)}
+    else{favorites.add(key);showToast(`★ 공용 즐겨찾기 · ${label}`,1200)}
+    safeSet('megaF',JSON.stringify([...favorites]));
+  }
+  vib(8);
+  // 별 pop 애니메이션
+  const btn=document.querySelector(`.mr-fav[data-fav-name="${CSS.escape(name)}"][data-fav-type="${CSS.escape(type)}"]`);
+  if(btn){btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop')}
+  renderCatRow();
+  renderMenu();
+}
+
+// ══════════════════════════════════════════
 //  뷰 전환
 // ══════════════════════════════════════════
 function showView(view){
@@ -1469,6 +1664,7 @@ function renderPeopleRow(){
   const row=document.getElementById('people-row');
   if(people.length===0){
     row.innerHTML='<div style="color:var(--muted);font-size:12px;padding:6px 4px">설정에서 사람을 추가하세요</div>';
+    updatePeopleNextBtn();
     return;
   }
   let html='';
@@ -1484,19 +1680,71 @@ function renderPeopleRow(){
   row.querySelectorAll('.chip').forEach(chip=>{
     chip.addEventListener('click',()=>selectPerson(chip.dataset.person));
   });
+  updatePeopleNextBtn();
 }
 
 function selectPerson(name){
-  currentPerson=(currentPerson===name)?null:name;
+  const wasSelected=(currentPerson===name);
+  currentPerson=wasSelected?null:name;
   vib(8);
+  // 그리드 모드면 닫기 (선택 후 메뉴에 집중하도록)
+  if(peopleExpanded){
+    peopleExpanded=false;
+    const wrap=document.getElementById('people-wrap');
+    if(wrap)wrap.classList.remove('expanded');
+  }
+  // 새로 사람 선택했고 자주 메뉴 있으면 ★자주로 자동 전환
+  if(currentPerson && !wasSelected)maybeSwitchToFav();
   renderPeopleRow();
+  renderCatRow();
   renderMenu();
   updatePersonBanner();
+  updatePeopleNextBtn();
   // 선택된 칩이 보이도록 — 가로 스크롤만 조정 (세로 페이지 스크롤 금지)
   if(currentPerson){
     const c=document.querySelector(`.chip[data-person="${CSS.escape(currentPerson)}"]`);
     if(c)scrollChipIntoView(c);
   }
+}
+
+// 다음 사람으로 빠르게 이동 (people 배열의 다음 인덱스)
+function nextPerson(){
+  if(!people||people.length===0)return;
+  let idx=currentPerson?people.indexOf(currentPerson):-1;
+  const next=people[(idx+1)%people.length];
+  currentPerson=next;
+  vib(8);
+  maybeSwitchToFav();
+  renderPeopleRow();
+  renderCatRow();
+  renderMenu();
+  updatePersonBanner();
+  updatePeopleNextBtn();
+  const c=document.querySelector(`.chip[data-person="${CSS.escape(next)}"]`);
+  if(c)scrollChipIntoView(c);
+}
+
+// 사람 영역 그리드 ↔ 한 줄 토글
+function togglePeopleGrid(){
+  peopleExpanded=!peopleExpanded;
+  const wrap=document.getElementById('people-wrap');
+  if(wrap)wrap.classList.toggle('expanded',peopleExpanded);
+  vib(6);
+}
+
+// 사람 선택 직후 자주 메뉴 있으면 ★자주 카테고리로 자동 전환
+function maybeSwitchToFav(){
+  if(!currentPerson)return;
+  const items=getFrequentItems(currentPerson);
+  if(items.length>0)currentCat=FAV_CAT;
+}
+
+// 다음 사람 버튼 표시 여부 갱신
+function updatePeopleNextBtn(){
+  const btn=document.getElementById('people-next');
+  if(!btn)return;
+  if(currentPerson && people.length>1)btn.classList.add('show');
+  else btn.classList.remove('show');
 }
 
 // 칩을 가로 스크롤 컨테이너 안에서만 중앙에 오도록 (페이지 세로 스크롤 영향 없음)
@@ -1523,6 +1771,18 @@ function countCatItems(cat){
 function renderCatRow(){
   const row=document.getElementById('cat-row');
   let html='';
+  // ★자주 칩: 자주 메뉴가 1개 이상 있을 때만 표시
+  const favItems=getFrequentItems(currentPerson);
+  if(favItems.length>0){
+    const active=currentCat===FAV_CAT?'active':'';
+    const cnt=active?`<span class="cat-count">${favItems.length}</span>`:'';
+    html+=`<button class="chip cat-chip fav-cat ${active}" data-cat="${FAV_CAT}">
+      <span class="fav-cat-star">${ICON.star}</span><span>자주</span>${cnt}
+    </button>`;
+  }else if(currentCat===FAV_CAT){
+    // 자주 메뉴가 0개로 줄어들면 첫 카테고리로 폴백
+    currentCat=Object.keys(MENU_DATA)[0];
+  }
   Object.keys(MENU_DATA).forEach(cat=>{
     const active=currentCat===cat?'active':'';
     const cnt=active?`<span class="cat-count">${countCatItems(cat)}</span>`:'';
@@ -1576,6 +1836,13 @@ function renderMenu(){
       list.innerHTML=`<div class="empty-state"><div class="empty-ic">${ICON.search}</div><div class="title">'${escapeHtml(searchQuery)}' 검색 결과가 없습니다</div><div class="desc">다른 검색어로 다시 시도해 보세요</div></div>`;
       return;
     }
+  }else if(currentCat===FAV_CAT){
+    // ── ★자주 모드: 즐겨찾기 + 최근 주문 ──
+    items=getFrequentItems(currentPerson);
+    if(items.length===0){
+      list.innerHTML=`<div class="empty-state"><div class="empty-ic">${ICON.star}</div><div class="title">자주 시키는 메뉴가 없어요</div><div class="desc">메뉴 카드의 별을 눌러 즐겨찾기에 추가하거나, 주문을 완료하면 자동으로 모입니다</div></div>`;
+      return;
+    }
   }else{
     // ── 카테고리 모드 ──
     const cat=MENU_DATA[currentCat];
@@ -1598,6 +1865,9 @@ function renderMenu(){
   // 검색 모드면 상단에 결과 수 표시
   if(searchQuery){
     html+=`<div class="result-count">검색 결과 ${items.length}개</div>`;
+  }else if(currentCat===FAV_CAT){
+    const who=currentPerson?`${currentPerson}님이`:'';
+    html+=`<div class="result-count">${who} 자주 시키는 메뉴 ${items.length}개</div>`;
   }
   items.forEach(item=>{html+=makeMenuRow(item)});
   list.innerHTML=html;
@@ -1606,6 +1876,12 @@ function renderMenu(){
     btn.addEventListener('click',e=>{
       e.stopPropagation();
       addToCart(btn.dataset.name,btn.dataset.type);
+    });
+  });
+  list.querySelectorAll('.mr-fav').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      toggleFavorite(btn.dataset.favName,btn.dataset.favType);
     });
   });
 }
@@ -1673,10 +1949,13 @@ function makeMenuRow(item){
     btns=`<button class="mr-btn single ${myPlain>0?'active':''}" data-name="${escapeHtml(name)}" data-type="">${icon('plus')}<span>담기</span>${qPlain>0?`<span class="qbadge">${qPlain}</span>`:''}</button>`;
   }
 
-  // 검색 모드면 카테고리 라벨 표시
-  const catLabel=(searchQuery&&item._cat)
-    ? `<div class="mr-cat">${escapeHtml(item._cat)}</div>`
-    : '';
+  // 검색/자주 모드면 카테고리 라벨 표시
+  const showCatLabel=(searchQuery||currentCat===FAV_CAT) && item._cat;
+  const catLabel=showCatLabel ? `<div class="mr-cat">${escapeHtml(item._cat)}</div>` : '';
+
+  // 즐겨찾기 별
+  const isFav=isItemFav(name,type,currentPerson);
+  const favBtn=`<button class="mr-fav ${isFav?'active':''}" data-fav-name="${escapeHtml(name)}" data-fav-type="${escapeHtml(type)}" aria-label="즐겨찾기">${ICON.star}</button>`;
 
   return `
     <div class="menu-row${qTotal>0?' in-cart':''}" data-menu-key="${escapeHtml(name)}">
@@ -1684,7 +1963,11 @@ function makeMenuRow(item){
         ${thumbInner}
         <span class="mr-thumb-qty ${qTotal>0?'show':''}">${qTotal}</span>
       </div>
-      <div class="mr-body"><div class="mr-name">${escapeHtml(name)}</div>${catLabel}</div>
+      <div class="mr-body">
+        <div class="mr-name">${escapeHtml(name)}</div>
+        ${catLabel}
+        ${favBtn}
+      </div>
       <div class="mr-btns">${btns}</div>
     </div>
   `;
@@ -2254,6 +2537,7 @@ function init(){
   renderMenu();
   updatePersonBanner();
   updateMiniCart();
+  updatePeopleNextBtn();
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
@@ -2270,6 +2554,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   const clearBtn=document.getElementById('search-clear');
   if(clearBtn){clearBtn.addEventListener('click',()=>{clearSearch();document.getElementById('search-input').focus()})}
+
+  // 사람 영역 토글/다음 버튼
+  const pToggle=document.getElementById('people-toggle');
+  if(pToggle)pToggle.addEventListener('click',togglePeopleGrid);
+  const pNext=document.getElementById('people-next');
+  if(pNext)pNext.addEventListener('click',nextPerson);
 });
 
 // 더블탭 줌 방지
